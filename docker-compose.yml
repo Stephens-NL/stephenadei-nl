@@ -7,6 +7,7 @@ services:
       - "127.0.0.1:4303:4303"
     volumes:
       - /home/stephen/data/qr:/app/qr-data
+      - /home/stephen/data/qr-links:/app/qr-links:ro
     environment:
       - NODE_ENV=production
       - PORT=4303

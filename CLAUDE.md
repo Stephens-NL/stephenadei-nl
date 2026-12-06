@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-**Laatst geverifieerd:** 2026-10-12
+**Laatst geverifieerd:** 2026-12-06
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
@@ -73,13 +73,18 @@ packages/
                       # Used in ContactSection for email/phone/socials
 ```
 
-### Chat widget (`lib/` holds only `chatwoot.ts`)
+### Chat widget (`lib/chatwoot.ts`)
 
 `components/ChatLauncher.tsx` ("Chat met Stephen") calls `lib/chatwoot.ts` `openChat()`, which injects the Chatwoot SDK (crm.sadei.nl, website inbox token is public) only on click: nothing loads and no cookie is set before that (privacy statement). `onFail` on load error/timeout.
 
 ### QR shortlinks
 
-`config/qr-links.json` is the slug -> destination registry behind `app/q/[slug]/route.ts` (nginx rewrites go.stephenadei.nl/<slug> to /q/<slug>). Change the destination, never the slug; the JSON is bundled at build, so a change needs a deploy. Scans are appended to `QR_SCAN_LOG_DIR` (default `/app/qr-data`, volume `/home/stephen/data/qr`).
+`app/q/[slug]/route.ts` + `lib/qr.ts` (nginx rewrites go.stephenadei.nl/<slug> to /q/<slug>). Registry = `QR_LINKS_FILE`
+(default `/app/qr-links/links.json`, read-only volume `/home/stephen/data/qr-links`), read on every request: `qr new` / `qr set`
+(myworkspace `scripts/qr/qr`) change a target without a deploy. Change the destination, never the slug. Unknown slug -> stephenadei.nl.
+Scans are appended to `QR_SCAN_LOG_DIR/scans.jsonl` (default `/app/qr-data`, volume `/home/stephen/data/qr`): ts, slug, hit,
+referrer host, country/city (Cloudflare headers), device, and `visitor` = 16 hex of sha256(daily in-memory salt | ip | ua).
+Never the IP, the user agent or the referrer path/query.
 
 ### Data Layer
 
@@ -99,7 +104,7 @@ docker compose up -d --build
 
 ### Environment / Gotchas
 
-- Env: `QR_SCAN_LOG_DIR` only (compose sets NODE_ENV, PORT=4303, HOSTNAME). No test suite in this repo; verify with `npm run lint` + `npm run build`.
+- Env: `QR_SCAN_LOG_DIR`, `QR_LINKS_FILE` (compose sets NODE_ENV, PORT=4303, HOSTNAME). Tests: `node --test --experimental-strip-types lib/qr.test.mjs`; otherwise verify with `npm run lint` + `npm run build`.
 - Path alias `@/*` maps to project root (tsconfig.json)
 
 ## Stack
